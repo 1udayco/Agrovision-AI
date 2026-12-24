@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7ef">
+  <title>CropCheck | Plant health scan</title>
+  <style>
+    :root {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #20352a;
+      background: #f5f7ef;
+      --green: #2e6b45;
+      --muted: #6f7d73;
+      --border: #dce5d8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    button, input { font: inherit; }
+    .page { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 25px 0; border-bottom: 1px solid var(--border); }
+    .brand { display: flex; align-items: center; gap: 10px; color: inherit; font-size: 19px; font-weight: 750; letter-spacing: -.04em; text-decoration: none; }
+    .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 12px; color: white; background: var(--green); }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .api-link { color: var(--green); font-size: 14px; font-weight: 650; text-decoration: none; }
+    main { padding: 74px 0 90px; }
+    .intro { max-width: 650px; margin: 0 auto 36px; text-align: center; }
+    .eyebrow { color: var(--green); font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 13px 0 12px; font-size: clamp(36px, 6vw, 56px); letter-spacing: -.055em; line-height: 1.04; }
+    .intro p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .75fr); gap: 20px; align-items: start; max-width: 900px; margin: 0 auto; }
+    .card { overflow: hidden; border: 1px solid var(--border); border-radius: 20px; background: #fff; box-shadow: 0 12px 40px rgb(34 61 43 / 5%); }
+    .card-content { padding: 24px; }
+    .card h2 { margin: 0 0 6px; font-size: 17px; letter-spacing: -.02em; }
+    .subtext { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .drop-zone { display: flex; min-height: 270px; margin-top: 20px; padding: 18px; align-items: center; justify-content: center; flex-direction: column; border: 1.5px dashed #b8cbb8; border-radius: 15px; background: #fbfcf8; cursor: pointer; text-align: center; transition: .18s ease; }
+    .drop-zone:hover, .drop-zone.dragging { border-color: var(--green); background: #f2f7ef; }
+    .drop-zone.has-image { min-height: 270px; padding: 10px; }
+    .drop-zone img { display: none; max-width: 100%; max-height: 250px; border-radius: 10px; object-fit: contain; }
+    .drop-zone.has-image img { display: block; }
+    .drop-zone.has-image .upload-prompt { display: none; }
+    .upload-icon { display: grid; width: 48px; height: 48px; margin: 0 auto 13px; place-items: center; border-radius: 15px; color: var(--green); background: #eaf2e8; }
+    .upload-icon svg { width: 23px; height: 23px; }
+    .upload-prompt strong { display: block; margin-bottom: 5px; font-size: 14px; }
+    .upload-prompt span { color: var(--muted); font-size: 12px; }
+    #file-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+    .file-meta { min-height: 20px; margin-top: 12px; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .actions { display: flex; gap: 10px; margin-top: 14px; }
+    .button { min-height: 46px; padding: 0 16px; border: 0; border-radius: 11px; font-size: 14px; font-weight: 700; cursor: pointer; transition: .18s ease; }
+    .button-primary { flex: 1; color: #fff; background: var(--green); }
+    .button-primary:hover:not(:disabled) { background: #245638; transform: translateY(-1px); }
+    .button-primary:disabled { cursor: not-allowed; opacity: .48; }
+    .button-secondary { color: #526457; background: #eef2eb; }
+    .button-secondary:hover { background: #e4ebe1; }
+    .status { min-height: 20px; margin: 13px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .status.error { color: #a53d33; }
+    .result-card { min-height: 250px; }
+    .result-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 24px; border-bottom: 1px solid #edf0e9; }
+    .result-heading h2 { margin: 0; font-size: 16px; }
+    .badge { padding: 6px 9px; border-radius: 99px; color: var(--green); background: #edf5eb; font-size: 10px; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; }
+    .result-body { padding: 8px 24px 20px; }
+    .remedy-card { grid-column: 1 / -1; }
+    .remedy-content { display: flex; align-items: flex-start; gap: 15px; padding: 22px 24px; }
+    .remedy-icon { display: grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; border-radius: 13px; color: var(--green); background: #edf5eb; }
+    .remedy-icon svg { width: 21px; height: 21px; }
+    .remedy-copy h3 { margin: 1px 0 6px; font-size: 14px; }
+    .remedy-copy p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .remedy-copy h4 { margin: 17px 0 7px; font-size: 12px; }
+    .remedy-copy ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+    .remedy-copy li + li { margin-top: 4px; }
+    .remedy-caution { margin-top: 14px !important; padding: 11px 13px; border-radius: 10px; background: #f6f7ef; }
+    .empty-state { padding: 43px 8px; color: #879188; font-size: 13px; line-height: 1.7; text-align: center; }
+    .result-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 17px 0; border-bottom: 1px solid #edf0e9; }
+    .result-row:last-child { border-bottom: 0; }
+    .disease { overflow-wrap: anywhere; font-size: 13px; font-weight: 700; }
+    .confidence { color: var(--green); font-size: 13px; font-weight: 750; }
+    .bar { grid-column: 1 / -1; height: 5px; overflow: hidden; border-radius: 8px; background: #edf1ea; }
+    .bar span { display: block; height: 100%; border-radius: inherit; background: #74a27a; }
+    footer { padding: 20px 0 28px; color: #89938b; font-size: 12px; text-align: center; }
+    @media (max-width: 700px) {
+      .page { width: min(100% - 28px, 540px); }
+      header { padding: 18px 0; }
+      main { padding: 48px 0 58px; }
+      .workspace { grid-template-columns: 1fr; }
+      .card-content { padding: 19px; }
+      .drop-zone { min-height: 220px; }
+      .result-card { min-height: 210px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <a class="brand" href="/" aria-label="CropCheck home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M19.5 4.5C12 4.5 6 7.5 6 13.5c0 2.5 1.8 4 4 4 6 0 9.5-6 9.5-13Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 20c2.5-4 5.5-6.5 10-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </span>
+        CropCheck
+      </a>
+      <a class="api-link" href="/docs">API docs <span aria-hidden="true">↗</span></a>
+    </header>
+    <main>
+      <section class="intro">
+        <span class="eyebrow">Plant health, made simple</span>
+        <h1>Give your crop a<br>quick checkup.</h1>
+        <p>Upload a clear photo of a leaf to get AI-powered disease predictions in seconds.</p>
+      </section>
+      <section class="workspace" aria-label="Crop disease image analysis">
+        <div class="card">
+          <div class="card-content">
+            <h2>Upload a leaf image</h2>
+            <p class="subtext">Choose a photo from your device or drop it below.</p>
+            <label class="drop-zone" id="drop-zone" for="file-input" tabindex="0">
+              <img id="preview" alt="Selected crop leaf preview">
+              <span class="upload-prompt">
+                <span class="upload-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14.5v3A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <strong>Drop your image here</strong>
+                <span>or click to browse · JPG, PNG, WEBP</span>
+              </span>
+            </label>
+            <input id="file-input" type="file" accept="image/*">
+            <div class="file-meta" id="file-meta" aria-live="polite">No image selected</div>
+            <div class="actions">
+              <button class="button button-primary" id="analyze" type="button" disabled>Analyze image <span aria-hidden="true">→</span></button>
+              <button class="button button-secondary" id="clear" type="button" hidden>Clear</button>
+            </div>
+            <p class="status" id="status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="card result-card">
+          <div class="result-heading">
+            <h2>Analysis results</h2>
+            <span class="badge">Top predictions</span>
+          </div>
+          <div class="result-body" id="results" aria-live="polite">
+            <div class="empty-state">Your results will appear here after you upload and analyze a leaf image.</div>
+          </div>
+        </div>
+        <section class="card remedy-card" aria-labelledby="remedy-title">
+          <div class="result-heading">
+            <h2 id="remedy-title">Suggested remedies</h2>
+            <span class="badge">AI suggestions</span>
+          </div>
+          <div class="remedy-content" id="remedies" aria-live="polite">
+            <span class="remedy-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 20v-8m0 0c0-4 2.5-6 7-7-1 5-3 7-7 7Zm0 2c0-3-2-4.5-6-5 0 4 2 6 6 6Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <div class="remedy-copy">
+              <h3>Suggestions after analysis</h3>
+              <p>After the image is analyzed, Gemini can suggest cautious next steps based on the model’s top prediction. These suggestions are not a confirmed diagnosis.</p>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+    <footer>For best results, use a well-lit, close-up photo of a single leaf.</footer>
+  </div>
+  <script src="/config.js"></script>
+  <script>
+    const API_BASE_URL = window.CROP_API_BASE_URL || "";
+    const fileInput = document.getElementById("file-input");
+    const dropZone = document.getElementById("drop-zone");
+    const preview = document.getElementById("preview");
+    const fileMeta = document.getElementById("file-meta");
+    const analyzeButton = document.getElementById("analyze");
+    const clearButton = document.getElementById("clear");
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+    const remedies = document.getElementById("remedies");
+    let selectedFile = null;
+    let previewUrl = null;
+
+    function setStatus(message, isError = false) {
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    function showFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        setStatus("Please choose an image file.", true);
+        return;
+      }
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      selectedFile = file;
+      previewUrl = URL.createObjectURL(file);
+      preview.src = previewUrl;
+      dropZone.classList.add("has-image");
+      fileMeta.textContent = `${file.name} · ${(file.size / 1024 / 1024).toFixed(2)} MB`;
+      analyzeButton.disabled = false;
+      clearButton.hidden = false;
+      results.innerHTML = '<div class="empty-state">Ready when you are. Select “Analyze image” to see the predictions.</div>';
+      showRemedyMessage("Suggestions after analysis", "Gemini suggestions will appear here after the image is analyzed.");
+      setStatus("");
+    }
+
+    function clearSelection() {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+      selectedFile = null;
+      fileInput.value = "";
+      preview.removeAttribute("src");
+      dropZone.classList.remove("has-image");
+      fileMeta.textContent = "No image selected";
+      analyzeButton.disabled = true;
+      clearButton.hidden = true;
+      setStatus("");
+      results.innerHTML = '<div class="empty-state">Your results will appear here after you upload and analyze a leaf image.</div>';
+      showRemedyMessage("Suggestions after analysis", "After the image is analyzed, Gemini can suggest cautious next steps based on the model’s top prediction. These suggestions are not a confirmed diagnosis.");
+    }
+
+    function showResults(predictions) {
+      if (!Array.isArray(predictions) || predictions.length === 0) {
+        throw new Error("The API returned no predictions.");
+      }
+      results.replaceChildren();
+      predictions.forEach((prediction) => {
+        const row = document.createElement("div");
+        row.className = "result-row";
+        const disease = document.createElement("span");
+        disease.className = "disease";
+        disease.textContent = prediction.disease;
+        const confidence = document.createElement("span");
+        confidence.className = "confidence";
+        confidence.textContent = `${prediction.confidence}%`;
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        const fill = document.createElement("span");
+        fill.style.width = `${Math.max(0, Math.min(100, Number(prediction.confidence) || 0))}%`;
+        bar.append(fill);
+        row.append(disease, confidence, bar);
+        results.append(row);
+      });
+    }
+
+    function showRemedyMessage(title, message, isError = false) {
+      const copy = document.createElement("div");
+      copy.className = "remedy-copy";
+      const heading = document.createElement("h3");
+      heading.textContent = title;
+      const text = document.createElement("p");
+      text.textContent = message;
+      if (isError) text.classList.add("error");
+      copy.append(heading, text);
+      remedies.replaceChildren(copy);
+    }
+
+    function renderRemedies(data) {
+      if (!data || typeof data.assessment !== "string" ||
+          !Array.isArray(data.actions) || !Array.isArray(data.prevention) ||
+          typeof data.caution !== "string") {
+        throw new Error("Gemini returned an unexpected suggestions format.");
+      }
+
+      const copy = document.createElement("div");
+      copy.className = "remedy-copy";
+      const assessment = document.createElement("h3");
+      assessment.textContent = data.assessment;
+      copy.append(assessment);
+
+      [["Suggested next steps", data.actions], ["Prevention", data.prevention]].forEach(([title, items]) => {
+        const heading = document.createElement("h4");
+        heading.textContent = title;
+        const list = document.createElement("ul");
+        items.forEach((item) => {
+          const entry = document.createElement("li");
+          entry.textContent = item;
+          list.append(entry);
+        });
+        copy.append(heading, list);
+      });
+
+      const caution = document.createElement("p");
+      caution.className = "remedy-caution";
+      caution.textContent = data.caution;
+      copy.append(caution);
+      remedies.replaceChildren(copy);
+    }
+
+    fileInput.addEventListener("change", () => showFile(fileInput.files[0]));
+    clearButton.addEventListener("click", clearSelection);
+    dropZone.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        fileInput.click();
+      }
+    });
+    ["dragenter", "dragover"].forEach((eventName) => dropZone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropZone.classList.add("dragging");
+    }));
+    ["dragleave", "drop"].forEach((eventName) => dropZone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      dropZone.classList.remove("dragging");
+    }));
+    dropZone.addEventListener("drop", (event) => showFile(event.dataTransfer.files[0]));
+    analyzeButton.addEventListener("click", async () => {
+      if (!selectedFile) return;
+      const body = new FormData();
+      body.append("file", selectedFile);
+      analyzeButton.disabled = true;
+      setStatus("Analyzing your image…");
+      try {
+        const response = await fetch(`${API_BASE_URL}/predict`, { method: "POST", body });
+        const responseBody = await response.text();
+        let data;
+        try {
+          data = JSON.parse(responseBody);
+        } catch {
+          const message = response.ok
+            ? "The API returned an unexpected non-JSON response."
+            : `API request failed (${response.status}): ${responseBody || response.statusText}`;
+          throw new Error(message);
+        }
+        if (!response.ok) throw new Error(data.detail || "The image could not be analyzed.");
+        showResults(data);
+        showRemedyMessage("Generating suggestions…", "Gemini is preparing cautious next steps for the top prediction.");
+        try {
+          const remedyResponse = await fetch(`${API_BASE_URL}/remedies`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              disease: data[0].disease,
+              confidence: data[0].confidence
+            })
+          });
+          const remedyBody = await remedyResponse.text();
+          let remedyData;
+          try {
+            remedyData = JSON.parse(remedyBody);
+          } catch {
+            throw new Error(`Suggestions request failed (${remedyResponse.status}): ${remedyBody || remedyResponse.statusText}`);
+          }
+          if (!remedyResponse.ok) {
+            throw new Error(remedyData.detail || "Could not generate remedy suggestions.");
+          }
+          renderRemedies(remedyData);
+          setStatus("Analysis and suggestions complete.");
+        } catch (error) {
+          showRemedyMessage("Suggestions unavailable", error.message || "Could not generate remedy suggestions.", true);
+          setStatus("Prediction complete, but remedy suggestions could not be generated.", true);
+        }
+      } catch (error) {
+        setStatus(error.message || "Unable to reach the API. Please try again.", true);
+      } finally {
+        analyzeButton.disabled = !selectedFile;
+      }
+    });
+  </script>
+</body>
+</html>
